@@ -625,7 +625,6 @@ pub async fn topup_tiers() -> Result<Vec<TopupTier>, String> {
 // 各自测各自的序列化/反序列化，两边"看起来都对"，问题只在两者对接的地方）。
 #[derive(Serialize)]
 struct AiGenerateReq<'a> {
-    system_prompt: &'a str,
     user_text: &'a str,
     history: &'a [ChatTurn],
     /// 留空/不传时服务器退回 .env 里 AI_MODEL 配置的默认值（见
@@ -658,7 +657,6 @@ pub struct AiGenerateResp {
 }
 
 pub async fn ai_generate(
-    system_prompt: &str,
     user_text: &str,
     model: Option<&str>,
     version: &str,
@@ -668,7 +666,7 @@ pub async fn ai_generate(
     let resp = client()
         .post(format!("{}/v1/ai/generate", server_base()))
         .bearer_auth(token)
-        .json(&AiGenerateReq { system_prompt, user_text, history, model, version })
+        .json(&AiGenerateReq { user_text, history, model, version })
         .send()
         .await
         .map_err(describe_connect_err)?;
@@ -706,6 +704,19 @@ pub async fn byok_build(content: &str, version: &str, user_text: &str, model: &s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn official_ai_request_contains_no_system_prompt() {
+        let history = vec![ChatTurn { role: "user".into(), content: "上一轮".into() }];
+        let body = serde_json::to_value(AiGenerateReq {
+            user_text: "给我一把剑", history: &history,
+            model: Some("qwen3.8-flash"), version: "java_26_3_plus",
+        }).unwrap();
+        assert_eq!(body, serde_json::json!({
+            "user_text": "给我一把剑", "history": [{"role":"user","content":"上一轮"}],
+            "model": "qwen3.8-flash", "version": "java_26_3_plus",
+        }));
+    }
 
     /// 防的是"占位符忘了换成真实证书"或者"贴的时候手滑改坏了"这两种情况——
     /// 光靠人眼看 PEM 那一长串 base64 是看不出来对不对的，跑这条测试

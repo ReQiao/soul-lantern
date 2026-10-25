@@ -272,7 +272,7 @@ async fn full_client_flow_against_real_server() {
     );
 
     let gated = ai::ai_generate(
-        "system".to_string(), "做一把弓".to_string(), None, "java_1_21_5".to_string(), None,
+        "做一把弓".to_string(), None, "java_1_21_5".to_string(), None,
     )
     .await
     .expect("ai_generate 本身返回 Ok，失败信息走 AiResponse.error");
@@ -352,7 +352,7 @@ async fn full_client_flow_against_real_server() {
 
     // ---------- AI 生成：全链路 ----------
     let ai_resp = ai::ai_generate(
-        "system prompt".to_string(), "做一把弓".to_string(), None, "java_1_21_5".to_string(), None,
+        "做一把弓".to_string(), None, "java_1_21_5".to_string(), None,
     )
     .await
     .expect("ai_generate 本身不应该返回 Err");

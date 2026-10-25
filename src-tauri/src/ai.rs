@@ -56,7 +56,6 @@ pub struct AiResponse {
 /// （见模块顶部注释）。
 #[tauri::command]
 pub async fn ai_generate(
-    system_prompt: String,
     user_text: String,
     // 用户在下拉框选的模型；留空/不传就用服务器 .env 里的默认值。
     model: Option<String>,
@@ -69,7 +68,7 @@ pub async fn ai_generate(
     let history = history.unwrap_or_default();
     let model = model.as_deref().map(str::trim).filter(|m| !m.is_empty());
 
-    match remote::ai_generate(&system_prompt, &user_text, model, &version, &history).await {
+    match remote::ai_generate(&user_text, model, &version, &history).await {
         Ok(resp) => Ok(AiResponse {
             ok: resp.ok,
             commands: resp.commands,

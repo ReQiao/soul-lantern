@@ -532,7 +532,6 @@ async function generate() {
           history: history.value,
         })
       : await invoke<AiResponse>("ai_generate", {
-          systemPrompt: buildSystemPrompt(thisTurnVersion),
           userText: thisTurnText,
           model: apiModel.value.trim() || null,
           version: thisTurnVersion,
