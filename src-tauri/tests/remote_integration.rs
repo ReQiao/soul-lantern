@@ -94,8 +94,24 @@ fn spawn_mock_upstream() -> u16 {
         // 循环 accept，因为一次测试里可能触发不止一次 AI 调用
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { continue };
-            let mut buf = [0u8; 8192];
-            let _ = stream.read(&mut buf);
+            // 服务端提示词超过 8KB，先读完整请求，避免提前关闭连接导致重置。
+            stream.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 8192];
+            loop {
+                let n = stream.read(&mut chunk).unwrap();
+                assert!(n > 0, "模拟模型请求提前断开");
+                buf.extend_from_slice(&chunk[..n]);
+                if let Some(end) = buf.windows(4).position(|s| s == b"\r\n\r\n") {
+                    let headers = String::from_utf8_lossy(&buf[..end]);
+                    let len = headers.lines().find_map(|line| {
+                        let (name, value) = line.split_once(':')?;
+                        name.eq_ignore_ascii_case("content-length").then(|| value.trim().parse::<usize>().unwrap())
+                    }).unwrap();
+                    if buf.len() >= end + 4 + len { break; }
+                }
+                assert!(buf.len() < 2 * 1024 * 1024);
+            }
             // content 必须是服务器 give::parse::parse_ai_content 认得的
             // {intents, explanation} 形状——服务器会真的解析这段内容再走
             // dispatch。一条 say 意图足以验证全链路。
