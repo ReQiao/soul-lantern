@@ -265,42 +265,15 @@ onMounted(() => {
   void loadTopupTiers();
 });
 
-/**
- * 大模型调用现在统一转发到自建服务器（key 只在服务器上，见
- * src-tauri/src/remote.rs 顶部注释），但模型选哪个仍然交给用户——价格/
- * 上下文/靠谱程度差很多。下拉里只写模型名称，不写「稳 / 便宜」这类说明（价格会变，
- * 说明写死在客户端迟早和实际对不上）。
- *
- * 【去掉了「服务器默认」和 qwen3.8-max】默认选中第一项 qwen3.7-plus，请求里总是带上
- * 明确的模型名；Max 太贵，测试期不开放（服务端 model_prices 里有也选不到）。
- *
- * 【价格】以前这里写着 Flash「注意 32k 阶梯跳价」——那是旧版通义的计费方式，
- * qwen3.8-flash 已经取消阶梯，全程 0.8/2.7 每百万 token，所以这句提示删掉了。
- * 真正的价目表在服务端 policy.json，客户端不缓存也不参与计算，这里的括号
- * 说明纯粹是给用户看的定性描述，改价不用跟着动。
- *
- * 【模型 ID】价目表现在只保留控制台上实际在架的型号，服务端 policy.rs
- * 删掉了别名键（qwen-plus/qwen-long/qwen3.7-flash 已经不再单独注册），
- * 所以下面这几个 value 必须和服务端 policy.json 里 model_prices 的键名逐字一致——
- * 服务端现在有模型白名单：不在 model_prices 里（也不是 .env 的 AI_MODEL）的模型
- * 直接拒绝，界面上会显示「不支持的模型」。
- *
- * 【deepseek-v4.1-flash】替换了 deepseek-v4-flash-0731（更早之前是 deepseek-v4-pro）。
- * 服务端 policy.json 的 model_prices 里要有同名的一条，由运营者在管理页「价格配置」里改。
- *
- * 【glm-5.3】它不是通义的模型。服务端目前是单 endpoint 单 key（ai_proxy.rs
- * 的 AI_ENDPOINT/AI_API_KEY），所以这一项只有在服务器的 AI_ENDPOINT 确实
- * 指向能提供 glm-5.3 的网关时才能用；接的是百炼原生端点的话，选它会拿到
- * 上游的「模型不存在」错误。价格已经在 policy.json 里备好了（8/28，缓存 2）。
- */
+// 官方模型 ID 与服务端查价列表一致。
 const MODEL_OPTIONS = [
-  { label: "qwen3.7-plus", value: "qwen3.7-plus" },
+  { label: "qwen4-max", value: "qwen4-max" },
   { label: "qwen3.8-flash", value: "qwen3.8-flash" },
-  { label: "qwen-long-latest", value: "qwen-long-latest" },
-  { label: "deepseek-v4.1-flash", value: "deepseek-v4.1-flash" },
-  { label: "glm-5.3", value: "glm-5.3" },
+  { label: "deepseek-v4.1-flash-1017", value: "deepseek-v4.1-flash-1017" },
+  { label: "kimi-k3.1-pro-prime", value: "kimi-k3.1-pro-prime" },
+  { label: "glm-5.3-prime", value: "glm-5.3-prime" },
 ] as const;
-const apiModel = ref<string>(MODEL_OPTIONS[0].value);
+const apiModel = ref<string>("qwen3.8-flash");
 
 // ---------------- 【测试版】使用自己的 API key ----------------
 //
@@ -728,7 +701,7 @@ defineExpose({ userText, usePrompt });
       <div v-else class="ai-model-row">
         <span class="field-label">
           模型
-          <InfoTip text="不同模型的价格和能力差别很大，生成前会按所选模型预估这次最多消耗多少灵魂币。拿不准就用默认的 qwen3.7-plus。" />
+          <InfoTip text="不同模型的价格和能力差别很大，生成前会按所选模型预估这次最多消耗多少灵魂币。拿不准就用qwen3.8-flash。" />
         </span>
         <CustomSelect
           v-model="apiModel"
