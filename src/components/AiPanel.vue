@@ -157,7 +157,6 @@ interface TopupTier {
  * 正式开卖时改成 true。
  */
 const BILLING_OPEN = false;
-const BILLING_CLOSED_TEXT = "AI 模式正在测试中，无法激活";
 
 const balance = ref<number | null>(null);
 const topupTiers = ref<TopupTier[]>([]);
@@ -230,7 +229,7 @@ const activating = ref(false);
 
 async function activate() {
   const key = licenseKey.value.trim();
-  if (!BILLING_OPEN || !key || activating.value) return;
+  if (!key || activating.value) return;
   activating.value = true;
   try {
     const st = await invoke<AccountView>("billing_activate", { licenseKey: key });
@@ -670,19 +669,18 @@ defineExpose({ userText, usePrompt });
 
       <div class="ai-license" :class="{ solo: !BILLING_OPEN }">
         <span class="field-label">
-          激活码
-          <InfoTip text="在外部渠道购买后拿到的激活码，格式 SOUL-XXXX-XXXX-XXXX。同一个码只能兑换一次。" />
+          灵魂币兑换码
+          <InfoTip text="粘贴爱发电私信里收到的完整兑换码。同一个码只能兑换一次。" />
         </span>
         <div class="ai-license-row">
           <input
             v-model="licenseKey"
-            :placeholder="BILLING_OPEN ? 'SOUL-XXXX-XXXX-XXXX' : BILLING_CLOSED_TEXT"
-            :disabled="!BILLING_OPEN"
+            placeholder="粘贴兑换码"
             autocomplete="off"
             spellcheck="false"
             @keydown.enter="activate"
           />
-          <button type="button" :disabled="!BILLING_OPEN || !licenseKey.trim() || activating" @click="activate">
+          <button type="button" :disabled="!licenseKey.trim() || activating" @click="activate">
             {{ activating ? "兑换中…" : "兑换" }}
           </button>
         </div>

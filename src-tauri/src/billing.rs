@@ -19,7 +19,8 @@ use crate::remote::{self, AccountView, TopupTier};
 /// 客户端既算不出也不该算得出，否则伪造激活码的能力就跟着客户端分发出去了。
 fn looks_like_license(key: &str) -> bool {
     let flat: String = key.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-    flat.len() == 16 && flat[..4].eq_ignore_ascii_case("SOUL")
+    (flat.len() == 16 && flat[..4].eq_ignore_ascii_case("SOUL"))
+        || (flat.len() == 47 && flat[..4].eq_ignore_ascii_case("COIN"))
 }
 
 /// 读余额 / 激活状态。未登录时服务器会 401，remote 层会顺手清掉本地会话。
@@ -48,7 +49,7 @@ pub async fn billing_recharge(coins: i64) -> Result<AccountView, String> {
 pub async fn billing_activate(license_key: String) -> Result<AccountView, String> {
     let key = license_key.trim();
     if !looks_like_license(key) {
-        return Err("激活码格式无效（示例：SOUL-AB2C-D3EF-GH4J）。".to_string());
+        return Err("兑换码格式无效，请粘贴收到的完整兑换码。".to_string());
     }
     remote::activate(key).await
 }
