@@ -89,6 +89,7 @@ jobs:
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*-setup.exe
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*.msi
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*.msi.sig
 
   windows-x86:
     runs-on: windows-latest
@@ -116,6 +117,7 @@ jobs:
             src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*-setup.exe
             src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*.msi
+            src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*.msi.sig
 
   windows-ARM64:
     runs-on: windows-11-arm
@@ -143,6 +145,7 @@ jobs:
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*-setup.exe
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*.msi
+            src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*.msi.sig
 
   linux-x64:
     runs-on: ubuntu-22.04

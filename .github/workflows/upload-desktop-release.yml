@@ -5,6 +5,9 @@ on:
       build_run:
         description: 成功的桌面构建 run ID
         required: true
+      updater_version:
+        description: 安装包 SemVer，留空时只上传普通安装包
+        required: false
       release_tag:
         description: 已创建的 GitHub Release 草稿标签
         required: true
@@ -18,6 +21,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BUILD_RUN: ${{ inputs.build_run }}
+      UPDATER_VERSION: ${{ inputs.updater_version }}
       RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - name: 核对构建和发布草稿
@@ -56,4 +60,49 @@ jobs:
               copy_bundle "$platform" "$extension"
             done
           done
+          if [[ -n "$UPDATER_VERSION" ]]; then
+            for platform in macos-x64 macos-silicon; do
+              copy_bundle "$platform" app.tar.gz
+            done
+            python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          version = os.environ["UPDATER_VERSION"]
+          tag = os.environ["RELEASE_TAG"]
+          if tag != "v" + version:
+              raise SystemExit("Updater version and release tag must match")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          platforms = {}
+          entries = {
+              "windows-x64": ("windows-x86_64", ("exe", "msi")),
+              "windows-x86": ("windows-i686", ("exe", "msi")),
+              "windows-ARM64": ("windows-aarch64", ("exe", "msi")),
+              "macos-x64": ("darwin-x86_64", ("app.tar.gz",)),
+              "macos-silicon": ("darwin-aarch64", ("app.tar.gz",)),
+              "linux-x64": ("linux-x86_64", ("AppImage",)),
+              "linux-ARM64": ("linux-aarch64", ("AppImage",)),
+          }
+          for artifact, (target, extensions) in entries.items():
+              for extension in extensions:
+                  signatures = list(Path("bundles", artifact).rglob(f"*.{extension}.sig"))
+                  if len(signatures) != 1:
+                      raise SystemExit(f"Expected one signature for {artifact} {extension}")
+                  signature = signatures[0].read_text().strip()
+                  if not signature:
+                      raise SystemExit(f"Empty signature for {artifact} {extension}")
+                  filename = f"soul-lantern-{version}-{artifact}.{extension}"
+                  if not Path("release-assets", filename).is_file():
+                      raise SystemExit(f"Missing bundle {filename}")
+                  key = target + "-msi" if extension == "msi" else target
+                  platforms[key] = {
+                      "signature": signature,
+                      "url": f"https://github.com/{repo}/releases/download/{tag}/{filename}",
+                  }
+          Path("release-assets/latest.json").write_text(
+              json.dumps({"version": version, "platforms": platforms}, indent=2) + "\n"
+          )
+          PY
+          fi
           gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber release-assets/*

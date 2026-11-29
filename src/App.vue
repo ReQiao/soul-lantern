@@ -173,6 +173,7 @@ const settingsBtnEl = ref<HTMLElement | null>(null);
 // DOWNLOAD_URL，比自己新就在顶部提示一条（只提醒不拦截——拦截是 MIN_CLIENT 的事）。
 // 同一个版本关掉之后不再提示，出了更新的版本才再提示。
 interface UpdateInfo {
+  canInstall: boolean,
   version: string;
   display: string;
   url: string;
@@ -1161,9 +1162,8 @@ function textOptions(items: string[]): SelectOption[] {
         </p>
         <p>
           AI 生成按<strong>真实调用量</strong>折算扣除灵魂币，不是固定单价。
-          当前处于测试阶段，<strong>暂不开放充值和激活码</strong>，灵魂币只能通过注册赠送、
-          反馈奖励和贡献者计划获得；未来若开放付费，会在充值页面明确标示，
-          <strong>不会在你不知情的情况下扣费</strong>。
+          灵魂币可通过注册赠送、反馈奖励、贡献者计划或爱发电购买获得。
+          购买价格以结账页为准，付款后可使用爱发电订单号兑换对应套餐的灵魂币。
         </p>
         <p>
           测试期间可以选择<strong>「使用自己的 API key」</strong>：此时你的 key 加密保存在本机，
@@ -1717,7 +1717,7 @@ function textOptions(items: string[]): SelectOption[] {
   <Transition name="update-bar">
     <div v-if="update && eulaAccepted" class="update-bar" role="status">
       <span>有新版本 <strong>{{ update.display }}</strong>（当前 {{ DISPLAY_VERSION }}）</span>
-      <button type="button" class="primary-btn" :disabled="updateProgress !== null" @click="installUpdate">
+      <button type="button" v-if="update.canInstall" class="primary-btn" :disabled="updateProgress !== null" @click="installUpdate">
         {{ updateProgress ?? "更新并重启" }}
       </button>
       <button v-if="update.url" type="button" @click="openUpdate">发布页</button>

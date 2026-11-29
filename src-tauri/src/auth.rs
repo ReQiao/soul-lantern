@@ -152,6 +152,7 @@ pub async fn auth_byok_enabled() -> Result<bool, ()> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInfo {
+    pub can_install: bool,
     /// 最新版的内部版本号（界面按它记「这个版本的提示关过了」）。
     pub version: String,
     /// 给人看的名字，比如 "5.0-rc2"。
@@ -172,7 +173,12 @@ pub async fn auth_update_available() -> Result<Option<UpdateInfo>, ()> {
         return Ok(None);
     }
     let display = if v.latest_display.trim().is_empty() { latest.clone() } else { v.latest_display.trim().to_string() };
-    Ok(Some(UpdateInfo { version: latest, display, url: v.download_url.trim().to_string() }))
+    use tauri::utils::{config::BundleType, platform::bundle_type};
+    let can_install = matches!(
+        bundle_type(),
+        Some(BundleType::App | BundleType::AppImage | BundleType::Msi | BundleType::Nsis)
+    );
+    Ok(Some(UpdateInfo { can_install, version: latest, display, url: v.download_url.trim().to_string() }))
 }
 
 /// 服务端认为客户端太旧时给出的升级提示；不需要升级就是 None。
