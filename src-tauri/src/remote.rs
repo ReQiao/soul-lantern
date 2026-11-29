@@ -292,6 +292,8 @@ pub struct VersionView {
     /// 下载页地址。
     #[serde(default)]
     pub download_url: String,
+    #[serde(default)]
+    pub operations: Option<serde_json::Value>,
 }
 
 pub async fn register_begin(username: &str, password: &str, phone: &str) -> Result<CodeSentView, String> {

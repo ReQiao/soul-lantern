@@ -1,6 +1,6 @@
 [package]
 name = "soul-lantern"
-version = "5.0.1"
+version = "5.0.2"
 description = "Minecraft Soul Lantern command generator"
 authors = ["ReQiao"]
 license = "AGPL-3.0-or-later"
@@ -56,3 +56,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 # Windows 上用系统 DPAPI 加密用户自带的 API key（见 byok.rs）。
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-updater = "2"

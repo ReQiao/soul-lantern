@@ -11,6 +11,7 @@
  */
 import { computed, onMounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import type { Operations } from "../logic/operations";
 import { buildSystemPrompt } from "../logic/ai/prompt";
 import type { GiveVersion } from "../logic/builder";
 // 登录态是全局单一真相源（见 logic/auth.ts 顶部注释）：门禁判断现在也发生在
@@ -39,7 +40,7 @@ import InfoTip from "./InfoTip.vue";
  * 才会放，之后来回切都不放了。改成监听这个 prop，每次从 false 变 true
  * （也就是每次切进 AI 模式）都重新点一次。
  */
-const props = defineProps<{ version: GiveVersion; animate?: boolean; active?: boolean }>();
+const props = defineProps<{ version: GiveVersion; animate?: boolean; active?: boolean; operations?: Operations | null }>();
 const generatedVersion = ref<GiveVersion>(props.version);
 const emit = defineEmits<{
   (e: "toast", message: string, duration?: number): void;
@@ -226,6 +227,15 @@ async function recharge(coins: number) {
  */
 const licenseKey = ref("");
 const activating = ref(false);
+
+async function openPurchase(url: string) {
+  try {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  } catch {
+    emit("toast", "打不开爱发电结账页");
+  }
+}
 
 async function activate() {
   const key = licenseKey.value.trim();
@@ -667,6 +677,15 @@ defineExpose({ userText, usePrompt });
         </button>
       </div>
 
+      <div v-if="props.operations?.purchasesEnabled" class="ai-license">
+        <span class="field-label">购买灵魂币</span>
+        <p v-if="props.operations.promotion" class="ai-topup-note">{{ props.operations.promotion }}</p>
+        <div class="ai-topup-tiers">
+          <button v-for="purchase in props.operations.purchases" :key="purchase.url" type="button" @click="openPurchase(purchase.url)">
+            {{ purchase.label }}
+          </button>
+        </div>
+      </div>
       <div class="ai-license" :class="{ solo: !BILLING_OPEN }">
         <span class="field-label">
           兑换灵魂币

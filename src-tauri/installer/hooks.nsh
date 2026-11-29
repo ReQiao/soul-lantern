@@ -1,4 +1,4 @@
-﻿; 灵魂灯笼 NSIS 安装包钩子（tauri.conf.json → bundle.windows.nsis.installerHooks）
+; 灵魂灯笼 NSIS 安装包钩子（tauri.conf.json → bundle.windows.nsis.installerHooks）
 ;
 ; 【为什么能在这里定义页面文案和安装步骤】Tauri 的 installer.nsi 模板在**最开头**
 ; （所有页面和 Section 之前）就 !include 了这个文件，所以：
@@ -10,8 +10,8 @@
 ;
 ; 发版时只改下面两行，和 src/logic/version.ts 的 DISPLAY_VERSION / IS_PRERELEASE 保持一致
 ; （发布脚本 build_release.py 会一起改）。
-!define SL_DISPLAY_VERSION "5.0-rc1"
-!define SL_PRERELEASE 1
+!define SL_DISPLAY_VERSION "5.0.2"
+!define SL_PRERELEASE 0
 
 !define MUI_WELCOMEPAGE_TITLE "欢迎安装灵魂灯笼 ${SL_DISPLAY_VERSION}"
 !if ${SL_PRERELEASE} == 1

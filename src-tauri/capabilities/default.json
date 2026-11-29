@@ -6,6 +6,8 @@
   "permissions": [
     "core:default",
     "opener:default",
+    "updater:allow-check",
+    "updater:allow-download-and-install",
     "dialog:default",
     "fs:default",
     "fs:allow-write-text-file",

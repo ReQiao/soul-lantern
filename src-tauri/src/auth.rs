@@ -187,6 +187,11 @@ pub async fn auth_update_available() -> Result<Option<UpdateInfo>, ()> {
 /// `/v1/version` 的 minClient 字段本来就是为这件事留的，客户端也早就把它
 /// 反序列化进来了，只差最后这段比较。
 #[tauri::command]
+pub async fn auth_operations() -> Result<Option<serde_json::Value>, String> {
+    remote::server_version().await.map(|version| version.operations)
+}
+
+#[tauri::command]
 pub async fn auth_upgrade_notice() -> Result<Option<String>, ()> {
     let Ok(v) = remote::server_version().await else { return Ok(None) };
     let current = env!("CARGO_PKG_VERSION");

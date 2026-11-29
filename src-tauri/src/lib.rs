@@ -14,10 +14,17 @@ pub mod remote;
 pub mod session;
 pub mod window;
 
+#[tauri::command]
+fn restart_after_update(app: tauri::AppHandle) {
+    app.restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|_app| {
+            #[cfg(desktop)]
+            _app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
             // 移动端的配置目录要从 Tauri 拿（见 paths.rs）；桌面端沿用原来的位置，这里什么都不做。
             #[cfg(mobile)]
             {
@@ -44,6 +51,8 @@ pub fn run() {
             auth::auth_byok_enabled,
             auth::auth_upgrade_notice,
             auth::auth_update_available,
+            auth::auth_operations,
+            restart_after_update,
             auth::auth_register_begin,
             auth::auth_register_resend,
             auth::auth_register_verify,

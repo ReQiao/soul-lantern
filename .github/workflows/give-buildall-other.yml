@@ -25,12 +25,16 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build -- --target x86_64-apple-darwin
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: macos-x64
           path: |
             src-tauri/target/x86_64-apple-darwin/release/bundle/**/*.dmg
             src-tauri/target/x86_64-apple-darwin/release/bundle/**/*.tar.gz
+            src-tauri/target/x86_64-apple-darwin/release/bundle/**/*.tar.gz.sig
 
   macos-silicon:
     runs-on: macos-15
@@ -48,12 +52,16 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build -- --target aarch64-apple-darwin
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: macos-silicon
           path: |
             src-tauri/target/aarch64-apple-darwin/release/bundle/**/*.dmg
             src-tauri/target/aarch64-apple-darwin/release/bundle/**/*.tar.gz
+            src-tauri/target/aarch64-apple-darwin/release/bundle/**/*.tar.gz.sig
 
   windows-x64:
     runs-on: windows-latest
@@ -71,11 +79,15 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build -- --target x86_64-pc-windows-msvc
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: windows-x64
           path: |
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*-setup.exe
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**/*.msi
 
   windows-x86:
@@ -94,11 +106,15 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build -- --target i686-pc-windows-msvc
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: windows-x86
           path: |
             src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*-setup.exe
+            src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/i686-pc-windows-msvc/release/bundle/**/*.msi
 
   windows-ARM64:
@@ -117,11 +133,15 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build -- --target aarch64-pc-windows-msvc
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: windows-ARM64
           path: |
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*-setup.exe
+            src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*-setup.exe.sig
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**/*.msi
 
   linux-x64:
@@ -153,11 +173,15 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: linux-x64
           path: |
             src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.AppImage.sig
             src-tauri/target/release/bundle/**/*.deb
             src-tauri/target/release/bundle/**/*.rpm
 
@@ -190,10 +214,14 @@ jobs:
           workspaces: ./src-tauri -> target
       - run: npm ci
       - run: npm run tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v6
         with:
           name: linux-ARM64
           path: |
             src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.AppImage.sig
             src-tauri/target/release/bundle/**/*.deb
             src-tauri/target/release/bundle/**/*.rpm

@@ -179,12 +179,56 @@ interface UpdateInfo {
 }
 const UPDATE_DISMISS_KEY = "soul-lantern-update-dismissed";
 const update = ref<UpdateInfo | null>(null);
+const operations = ref<Operations | null>(null);
+const updateProgress = ref<string | null>(null);
+let refreshTimer: number | undefined;
+
+async function refreshOperations() {
+  if (!isTauri()) return;
+  try {
+    operations.value = await invoke<Operations | null>("auth_operations");
+  } catch {
+    // Retain the last configuration during a transient network failure.
+  }
+}
+
+async function installUpdate() {
+  if (updateProgress.value !== null) return;
+  updateProgress.value = "检查更新…";
+  try {
+    const { check } = await import("@tauri-apps/plugin-updater");
+    const next = await check();
+    if (!next) {
+      showToast("暂时没有可安装的更新，请查看发布页。", 6000);
+      return;
+    }
+    localStorage.setItem(autosaveKey, serializeForm(form));
+    let downloaded = 0;
+    let total = 0;
+    await next.downloadAndInstall((event) => {
+      if (event.event === "Started") {
+        total = event.data.contentLength ?? 0;
+        updateProgress.value = "下载更新…";
+      } else if (event.event === "Progress") {
+        downloaded += event.data.chunkLength;
+        if (total > 0) updateProgress.value = `下载更新 ${Math.min(100, Math.floor(downloaded / total * 100))}%`;
+      } else {
+        updateProgress.value = "安装更新…";
+      }
+    });
+    await invoke("restart_after_update");
+  } catch {
+    showToast("应用内更新失败，请从发布页下载安装包。", 6000);
+  } finally {
+    updateProgress.value = null;
+  }
+}
 
 async function checkUpdate() {
   if (!isTauri()) return;
   try {
     const info = await invoke<UpdateInfo | null>("auth_update_available");
-    if (!info) return;
+    if (!info) { update.value = null; return; }
     let dismissed = "";
     try {
       dismissed = localStorage.getItem(UPDATE_DISMISS_KEY) ?? "";
@@ -671,6 +715,11 @@ onMounted(() => {
   // 拉取要早于用户可能点到「AI 模式」的那一刻。
   void recheckAuth();
   void checkUpdate();
+  void refreshOperations();
+  refreshTimer = window.setInterval(() => {
+    void checkUpdate();
+    void refreshOperations();
+  }, 120_000);
   // 液态玻璃：按选择器认领所有浮层，后来 v-if 挂上来的弹窗也会自动接管。
   // 不支持 SVG 滤镜的引擎（macOS 的 WKWebView）里它直接空转，交给 CSS 降级。
   // 灯的图片路径是 Vite 打过哈希的，CSS 写不出来，运行时注入给 .shell-frost 用。
@@ -688,6 +737,7 @@ onMounted(() => {
 let uninstallGlass: (() => void) | undefined;
 let uninstallFullscreen: (() => void) | undefined;
 onBeforeUnmount(() => {
+  window.clearInterval(refreshTimer);
   uninstallGlass?.();
   uninstallFullscreen?.();
 });
@@ -1300,9 +1350,13 @@ function textOptions(items: string[]): SelectOption[] {
     <!-- v-show，不是 v-if：同上面手动面板的道理，切走再切回不能丢用户已经打好的字/生成结果。
          :active 单独传 mode==='ai'，给 AiPanel 用来判断"这次是不是刚切进来"，
          好在每次切入时重放点灯特效——面板本身常驻挂载，不能再靠组件创建时机触发动画了。 -->
+    <div v-if="operations?.announcement" class="operations-announcement" role="status">
+      {{ operations.announcement }}
+    </div>
     <AiPanel
       ref="aiPanelRef"
       v-show="mode === 'ai'"
+      :operations="operations"
       :active="mode === 'ai'"
       :version="form.version"
       :animate="animationEnabled"
@@ -1663,7 +1717,10 @@ function textOptions(items: string[]): SelectOption[] {
   <Transition name="update-bar">
     <div v-if="update && eulaAccepted" class="update-bar" role="status">
       <span>有新版本 <strong>{{ update.display }}</strong>（当前 {{ DISPLAY_VERSION }}）</span>
-      <button v-if="update.url" type="button" class="primary-btn" @click="openUpdate">去下载</button>
+      <button type="button" class="primary-btn" :disabled="updateProgress !== null" @click="installUpdate">
+        {{ updateProgress ?? "更新并重启" }}
+      </button>
+      <button v-if="update.url" type="button" @click="openUpdate">发布页</button>
       <button type="button" class="update-bar-close" aria-label="关闭" @click="dismissUpdate">×</button>
     </div>
   </Transition>
@@ -1741,3 +1798,7 @@ function textOptions(items: string[]): SelectOption[] {
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+.operations-announcement { padding: .65rem 1rem; text-align: center; white-space: pre-line; }
+</style>

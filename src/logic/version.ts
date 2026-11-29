@@ -11,7 +11,7 @@
  * 安装包欢迎页 / 完成页的版本名在 src-tauri/installer/hooks.nsh（SL_DISPLAY_VERSION / SL_PRERELEASE），
  * 发版时一起改；本机的发布脚本 build_release.py 会把这几处和内部版本号一次改齐。
  */
-export const DISPLAY_VERSION = "5.0-rc1";
+export const DISPLAY_VERSION = "5.0.2";
 
 /** 测试版（界面上会标「测试版」）。发正式版时改成 false。 */
 export const IS_PRERELEASE = true;
