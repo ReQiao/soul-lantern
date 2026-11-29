@@ -25,6 +25,7 @@ import { installFullscreen } from "./logic/fullscreen";
 import { playIntro } from "./logic/intro";
 import { maybeSendSession, reportError } from "./logic/telemetry";
 import { DISPLAY_VERSION } from "./logic/version";
+import type { Operations } from "./logic/operations";
 // 背景里那盏灯。放 src/assets 而不是 public：走 Vite 的资源管线会带内容哈希，
 // 换图之后不会因为浏览器缓存显示旧的。
 import lanternUrl from "./assets/soul-lantern.png";
@@ -169,7 +170,7 @@ const settingsBtnEl = ref<HTMLElement | null>(null);
 
 // ---------------- 有新版本 ----------------
 //
-// 没有自动更新，测试期间会频繁发版。服务端 .env 里配 LATEST_CLIENT / LATEST_DISPLAY /
+// 服务端 .env 里配 LATEST_CLIENT / LATEST_DISPLAY /
 // DOWNLOAD_URL，比自己新就在顶部提示一条（只提醒不拦截——拦截是 MIN_CLIENT 的事）。
 // 同一个版本关掉之后不再提示，出了更新的版本才再提示。
 interface UpdateInfo {

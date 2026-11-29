@@ -188,10 +188,6 @@ pub async fn auth_update_available() -> Result<Option<UpdateInfo>, ()> {
 /// 自救（见 server/src/auth.rs 的 NEED_LOGIN_HINT）。这里接上是为了**下一次**
 /// 不兼容变更时能提前告知，而不是为了这一次。
 ///
-/// 之所以不上 tauri-plugin-updater：那要生成签名密钥对、配 pubkey/endpoints、
-/// 开 createUpdaterArtifacts、还要维护一份 latest.json 清单。而服务端
-/// `/v1/version` 的 minClient 字段本来就是为这件事留的，客户端也早就把它
-/// 反序列化进来了，只差最后这段比较。
 #[tauri::command]
 pub async fn auth_operations() -> Result<Option<serde_json::Value>, String> {
     remote::server_version().await.map(|version| version.operations)
