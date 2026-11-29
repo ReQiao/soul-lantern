@@ -1,0 +1,59 @@
+name: 上传桌面发布产物
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: 成功的桌面构建 run ID
+        required: true
+      release_tag:
+        description: 已创建的 GitHub Release 草稿标签
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: 核对构建和发布草稿
+        run: |
+          wanted=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish --jq 'select(.isDraft) | .targetCommitish')
+          actual=$(gh run view "$BUILD_RUN" -R "$GITHUB_REPOSITORY" --json conclusion,headSha --jq 'select(.conclusion == "success") | .headSha')
+          test -n "$wanted" && test "$wanted" = "$actual"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+          path: bundles
+      - name: 校验并上传安装包
+        shell: bash
+        run: |
+          mkdir release-assets
+          copy_bundle() {
+            local platform=$1 extension=$2
+            local -a files
+            mapfile -d '' -t files < <(find "bundles/$platform" -type f -name "*.$extension" -print0)
+            if [[ ${#files[@]} != 1 || ! -s "${files[0]}" ]]; then
+              echo "Expected exactly one nonempty $extension bundle for $platform" >&2
+              return 1
+            fi
+            cp -- "${files[0]}" "release-assets/soul-lantern-${RELEASE_TAG#v}-$platform.$extension"
+          }
+          for platform in windows-x64 windows-x86 windows-ARM64; do
+            copy_bundle "$platform" exe
+            copy_bundle "$platform" msi
+          done
+          for platform in macos-x64 macos-silicon; do
+            copy_bundle "$platform" dmg
+          done
+          for platform in linux-x64 linux-ARM64; do
+            for extension in AppImage deb rpm; do
+              copy_bundle "$platform" "$extension"
+            done
+          done
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber release-assets/*
