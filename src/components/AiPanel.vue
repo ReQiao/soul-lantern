@@ -670,7 +670,7 @@ defineExpose({ userText, usePrompt });
       <div class="ai-license" :class="{ solo: !BILLING_OPEN }">
         <span class="field-label">
           兑换灵魂币
-          <InfoTip text="购买 1,500 灵魂币后，在这里粘贴爱发电订单号。每笔订单只能兑换一次，请保管完整订单号。已有兑换码也可使用。" />
+          <InfoTip text="购买灵魂币后，在这里粘贴爱发电订单号，兑换所购套餐的币数。每笔订单只能兑换一次，请保管完整订单号。已有兑换码也可使用。" />
         </span>
         <div class="ai-license-row">
           <input
