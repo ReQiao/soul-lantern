@@ -235,7 +235,7 @@ async function activate() {
     const st = await invoke<AccountView>("billing_activate", { licenseKey: key });
     balance.value = st.balance;
     licenseKey.value = "";
-    emit("toast", "激活码已兑换");
+    emit("toast", "兑换成功，余额已更新");
   } catch (err) {
     emit("toast", `兑换失败：${err instanceof Error ? err.message : String(err)}`);
   } finally {
@@ -669,13 +669,13 @@ defineExpose({ userText, usePrompt });
 
       <div class="ai-license" :class="{ solo: !BILLING_OPEN }">
         <span class="field-label">
-          灵魂币兑换码
-          <InfoTip text="粘贴爱发电私信里收到的完整兑换码。同一个码只能兑换一次。" />
+          兑换灵魂币
+          <InfoTip text="购买 1,500 灵魂币后，在这里粘贴爱发电订单号。每笔订单只能兑换一次，请保管完整订单号。已有兑换码也可使用。" />
         </span>
         <div class="ai-license-row">
           <input
             v-model="licenseKey"
-            placeholder="粘贴兑换码"
+            placeholder="粘贴爱发电订单号或兑换码"
             autocomplete="off"
             spellcheck="false"
             @keydown.enter="activate"

@@ -48,8 +48,11 @@ pub async fn billing_recharge(coins: i64) -> Result<AccountView, String> {
 #[tauri::command]
 pub async fn billing_activate(license_key: String) -> Result<AccountView, String> {
     let key = license_key.trim();
+    if key.len() == 27 && key.bytes().all(|byte| byte.is_ascii_digit()) {
+        return remote::redeem_afdian_order(key).await;
+    }
     if !looks_like_license(key) {
-        return Err("兑换码格式无效，请粘贴收到的完整兑换码。".to_string());
+        return Err("请粘贴完整的爱发电订单号或兑换码。".to_string());
     }
     remote::activate(key).await
 }

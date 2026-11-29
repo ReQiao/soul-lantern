@@ -592,6 +592,13 @@ pub async fn balance() -> Result<AccountView, String> {
     get_auth("/v1/balance").await
 }
 
+pub async fn redeem_afdian_order(order_number: &str) -> Result<AccountView, String> {
+    post_auth(
+        "/v1/topup/afdian/redeem",
+        &serde_json::json!({ "order_number": order_number }),
+    ).await
+}
+
 pub async fn activate(license_key: &str) -> Result<AccountView, String> {
     post_auth("/v1/activate", &serde_json::json!({ "license_key": license_key })).await
 }
