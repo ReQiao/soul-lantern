@@ -34,6 +34,7 @@ jobs:
         run: |
           sdkmanager 'ndk;27.2.12479018' 'platforms;android-36' 'build-tools;36.0.0'
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - run: sudo apt-get update -qq && sudo apt-get install -y imagemagick
       - run: npm ci
       - name: 构建 ARM64
         run: |
@@ -46,6 +47,19 @@ jobs:
           path.write_text(json.dumps(config))
           PY
           CI=true npm run tauri android init -- --ci
+          res=src-tauri/gen/android/app/src/main/res
+          # Use transparent density-specific launcher icons rather than the generated adaptive icon.
+          find "$res" -type f \( -name 'ic_launcher.xml' -o -name 'ic_launcher_round.xml' \) -delete
+          for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            density=${spec%:*}
+            size=${spec#*:}
+            art=$((size * 82 / 100))
+            dir="$res/mipmap-$density"
+            mkdir -p "$dir"
+            convert src/assets/soul-lantern.png -trim +repage -filter point -resize "${art}x${art}" \
+              -background none -gravity center -extent "${size}x${size}" "PNG32:$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+          done
           npm run tauri android build -- --apk --target aarch64
       - name: 签名并验证 APK
         env:
@@ -85,4 +99,4 @@ jobs:
       - name: 补发到现有 Release
         run: |
           test "$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,tagName --jq 'select(.isDraft == false) | .tagName')" = "$RELEASE_TAG"
-          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" ./*.apk
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --clobber ./*.apk
