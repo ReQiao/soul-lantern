@@ -28,6 +28,8 @@ jobs:
         with:
           targets: aarch64-linux-android
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: 安装 Android SDK 和 NDK
         run: |
           sdkmanager 'ndk;27.2.12479018' 'platforms;android-36' 'build-tools;36.0.0'
