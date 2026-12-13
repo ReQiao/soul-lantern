@@ -23,10 +23,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v3
       - name: 安装 Android SDK 和 NDK
         run: |
           sdkmanager 'ndk;27.2.12479018' 'platforms;android-36' 'build-tools;36.0.0'
