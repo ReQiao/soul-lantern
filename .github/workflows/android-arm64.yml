@@ -1,0 +1,85 @@
+name: 构建并补发 Android ARM64 APK
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 已发布的修复版标签
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: 安装 Android SDK 和 NDK
+        run: |
+          sdkmanager 'ndk;27.2.12479018' 'platforms;android-36' 'build-tools;36.0.0'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: 构建 ARM64
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("src-tauri/capabilities/default.json")
+          config = json.loads(path.read_text())
+          config["permissions"] = [item for item in config["permissions"] if not item.startswith("updater:")]
+          path.write_text(json.dumps(config))
+          PY
+          CI=true npm run tauri android init -- --ci
+          npm run tauri android build -- --apk --target aarch64
+      - name: 签名并验证 APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+          ANDROID_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.p12"
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -type f)
+          test "${#apks[@]}" = 1
+          mkdir release-asset
+          apk="release-asset/soul-lantern-${RELEASE_TAG#v}-android-arm64.apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.p12" --ks-key-alias soul-lantern --ks-pass env:ANDROID_RELEASE_PASSWORD --out "$apk" "${apks[0]}"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" | awk '/^package:|^native-code:/{print}'
+          test "$("$tools/aapt" dump badging "$apk" | awk '/^native-code:/{print $2}')" = "'arm64-v8a'"
+          unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && NF > 2 {print $2}' | sort -u | grep -x arm64-v8a
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android-arm64
+          path: release-asset/*.apk
+          if-no-files-found: error
+  upload:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-arm64
+      - name: 补发到现有 Release
+        run: |
+          test "$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,tagName --jq 'select(.isDraft == false) | .tagName')" = "$RELEASE_TAG"
+          gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" ./*.apk
